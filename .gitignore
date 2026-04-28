@@ -1,0 +1,4 @@
+Sqlparser/
+.env
+__pychcache__/
+data_extractor.ipynb

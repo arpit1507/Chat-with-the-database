@@ -1,0 +1,13 @@
+langchain
+langchain-openai
+langchain-community
+streamlit
+langserve[all]
+fastapi
+uvicorn
+sse_starlette
+langchain-text-splitters
+sqlalchemy 
+pymysql
+jq
+faiss-cpu

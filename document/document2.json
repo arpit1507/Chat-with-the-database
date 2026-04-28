@@ -1,0 +1,23 @@
+{
+    "dataset_name": "insurance",
+    "description": "Dataset for predicting medical insurance costs based on demographic and lifestyle factors.",
+    "use_cases": [
+      "predict insurance charges",
+      "analyze healthcare costs",
+      "study impact of smoking and BMI"
+    ],
+    "table_name": "insurance_data",
+    "columns": {
+      "age": "Age of individual",
+      "sex": "Gender (male/female)",
+      "bmi": "Body mass index",
+      "children": "Number of dependents",
+      "smoker": "Smoking status (yes/no)",
+      "region": "Geographic region",
+      "charges": "Medical insurance cost"
+    },
+    "keywords": [
+      "insurance", "cost", "charges", "bmi", "smoker",
+      "health cost", "premium"
+    ]
+  }
