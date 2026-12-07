@@ -18,7 +18,7 @@ def load_documents():
         with open(path) as f:
             data = json.load(f)
 
-        # ✅ Dataset-level document
+        # Document in RAG Pipeline is Used to Give Structured Information to the Emnbeddings 
         documents.append(
             Document(
                 page_content=f"""
@@ -31,7 +31,6 @@ def load_documents():
             )
         )
 
-        # ✅ Column-level documents
         for col, desc in data["columns"].items():
             documents.append(
                 Document(
@@ -49,9 +48,11 @@ def load_documents():
 def create_retriever():
     docs = load_documents()
 
+    ## The  Documents are stored as Embeddings into The Vector Store
     vectorstore = FAISS.from_documents(
         docs,
         embedding=OllamaEmbeddings(model="nomic-embed-text")  # specify model
     )
 
+    # The Retriver Function will return the two highest similarity search scoring documents
     return vectorstore.as_retriever(search_kwargs={"k": 2})
