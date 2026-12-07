@@ -19,7 +19,7 @@ def clean_sql_query(query: str) -> str:
 
 
 st.set_page_config(page_title="Chat with Database", layout="wide")
-st.title("💬 Chat with Your Database (RAG + SQL)")
+st.title("Chat with Your Database (RAG + SQL)")
 
 
 llm = Ollama(model="gemma3", temperature=0)
@@ -105,7 +105,7 @@ Question:
                 st.write(doc.page_content)
 
     except Exception as e:
-        error_msg = f"❌ Error: {str(e)}"
+        error_msg = f" Error: {str(e)}"
         st.chat_message("assistant").write(error_msg)
         st.session_state.messages.append({
             "role": "assistant",
