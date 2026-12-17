@@ -4,9 +4,11 @@ import streamlit as st
 from db import execute, propose, screen
 from rag import Retriever, catalog, embed
 
-st.set_page_config(page_title="Chat with your database")
+hosted = globals().get("HOSTED", False)
+if not hosted:
+    st.set_page_config(page_title="Chat with your database")
 st.title("Chat with your database")
-source = st.sidebar.radio("Database", ["Demo", "MySQL"])
+source = "Demo" if hosted else st.sidebar.radio("Database", ["Demo", "MySQL"])
 mode = st.sidebar.radio("Schema search", ["hybrid", "dense", "bm25"])
 st.caption("Ask for counts, averages, totals, minima or maxima with one optional group. "
            "Exclude personal details. Review the SQL carefully for omitted conditions.")
