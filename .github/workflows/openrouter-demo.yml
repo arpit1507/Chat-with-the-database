@@ -1,0 +1,42 @@
+name: OpenRouter demo check
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hybrid-schema-review]
+    paths: [.github/workflows/openrouter-demo.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install python-dotenv==1.1.1
+      - name: Check hybrid retrieval and answer on disposable synthetic data
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          if not os.getenv("OPENROUTER_API_KEY", "").strip():
+              raise SystemExit("Missing Actions repository secret OPENROUTER_API_KEY")
+          from db import demo, propose
+          from evaluate import CASES
+          from rag import Retriever, catalog
+          question, table, gold = CASES[0]
+          plan, hits = propose(question, Retriever(catalog()))
+          if plan.table != table:
+              raise SystemExit("Unexpected table")
+          with demo() as conn:
+              if sorted(conn.execute(plan.sql)) != sorted(conn.execute(gold)):
+                  raise SystemExit("Result differs from reference SQL")
+          print("Hybrid retrieval and execution matched the reference on synthetic data.")
+          PY
