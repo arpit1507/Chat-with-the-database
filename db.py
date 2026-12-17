@@ -6,7 +6,8 @@ import re
 import sqlite3
 from dataclasses import dataclass
 
-from rag import catalog, ollama
+from rag import catalog
+from provider import generate
 
 TEXT = {"Sex", "Department", "Category"}
 OPS = {"count": "COUNT", "average": "AVG", "sum": "SUM", "minimum": "MIN", "maximum": "MAX"}
@@ -67,9 +68,7 @@ def propose(question, retriever, mode="hybrid"):
         'Reject filters, joins, personal details and unsupported questions with {}. '
         'Schemas: ' + json.dumps(schemas) + '\nQuestion: ' + json.dumps(question)
     )
-    answer = ollama("generate", model="gemma3", prompt=prompt, format="json",
-                    stream=False, options={"temperature": 0})
-    return compile_plan(json.loads(answer["response"]), schemas), hits
+    return compile_plan(json.loads(generate(prompt)), schemas), hits
 
 
 def demo():

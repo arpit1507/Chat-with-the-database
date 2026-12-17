@@ -4,22 +4,12 @@ import math
 import re
 from collections import Counter
 from pathlib import Path
-from urllib.request import urlopen
+from provider import embed
 
 
 def catalog():
     docs = [json.loads(p.read_text()) for p in sorted(Path(__file__).with_name("document").glob("*.json"))]
     return {d["table_name"]: d for d in docs}
-
-
-def ollama(endpoint, **payload):
-    with urlopen("http://127.0.0.1:11434/api/" + endpoint,
-                 data=json.dumps(payload).encode(), timeout=120) as response:
-        return json.load(response)
-
-
-def embed(texts):
-    return ollama("embed", model="nomic-embed-text", input=texts)["embeddings"]
 
 
 def tokens(text):
@@ -56,7 +46,7 @@ class Retriever:
         self.docs = docs
         self.texts = [json.dumps(d) for d in docs.values()]
         self.encoder = encoder
-        self.vectors = encoder(["search_document: " + t for t in self.texts]) if encoder else None
+        self.vectors = encoder(self.texts) if encoder else None
 
     def search(self, question, mode="hybrid"):
         def rank(scores, positive=False):
@@ -66,7 +56,7 @@ class Retriever:
         lexical = rank(bm25(question, self.texts), True)
         if mode == "bm25":
             return fuse([(1, lexical)])
-        q = self.encoder(["search_query: " + question])[0]
+        q = self.encoder([question])[0]
         dense = rank([cosine(q, v) for v in self.vectors])
         if mode == "dense":
             return fuse([(1, dense)])

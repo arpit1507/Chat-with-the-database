@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
             self.assertIn(table, dict(index.search(q, "bm25")[:2]))
 
     def test_pii(self):
-        with patch("db.ollama") as model:
+        with patch("db.generate") as model:
             for q in ["a@example.org", "+49 123 456789", "patient_id 42", "123-45-6789"]:
                 with self.assertRaises(ValueError):
                     propose(q, None)
@@ -48,9 +48,10 @@ class Tests(unittest.TestCase):
             plan = compile_plan(dict(PLAN, table=table, operation="count", column="*", group_by=""), catalog())
             self.assertEqual(execute(plan, "Demo", approved=True), [{"metric": 250}])
 
+    @patch.dict("os.environ", OPENROUTER_API_KEY="fake")
     def test_review(self):
         from streamlit.testing.v1 import AppTest
-        with patch("db.ollama", return_value={"response": json.dumps(PLAN)}), patch("db.connect", wraps=__import__("db").connect) as conn:
+        with patch("db.generate", return_value=json.dumps(PLAN)), patch("db.connect", wraps=__import__("db").connect) as conn:
             app = AppTest.from_file("app.py").run()
             app.radio[1].set_value("bm25").run()
             app.chat_input[0].set_value(CASES[0][0]).run()
@@ -61,3 +62,26 @@ class Tests(unittest.TestCase):
             app.run()
             self.assertEqual(conn.call_count, 1)
             self.assertEqual(len(app.dataframe), 1)
+
+    @patch.dict("os.environ", OPENROUTER_API_KEY="fake")
+    @patch("provider.urlopen")
+    def test_provider(self, send):
+        from io import BytesIO
+        from provider import embed, generate
+        send.side_effect = [
+            BytesIO(b'{"data":[{"index":1,"embedding":[2]},{"index":0,"embedding":[1]}]}'),
+            BytesIO(b'{"choices":[{"message":{"content":"{}"}}]}')]
+        self.assertEqual(embed(["a", "b"]), [[1], [2]])
+        self.assertEqual(generate("test"), "{}")
+        for call, endpoint in zip(send.call_args_list, ["embeddings", "chat/completions"]):
+            req = call.args[0]
+            self.assertEqual(req.full_url, "https://openrouter.ai/api/v1/" + endpoint)
+            self.assertEqual(req.get_header("Authorization"), "Bearer fake")
+
+    @patch.dict("os.environ", OPENROUTER_API_KEY="")
+    @patch("provider.urlopen")
+    def test_missing_key(self, send):
+        from provider import generate
+        with self.assertRaises(RuntimeError):
+            generate("test")
+        send.assert_not_called()

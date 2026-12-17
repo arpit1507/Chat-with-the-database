@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 
 from db import execute, propose, screen
@@ -29,6 +30,11 @@ for question, sql, rows in state.history:
         st.code(sql, language="sql")
         st.dataframe(rows)
 
+st.caption("OpenRouter and its providers receive screened questions and schema metadata before SQL approval. API charges may apply.")
+if not os.getenv("OPENROUTER_API_KEY", "").strip():
+    st.warning("Set OPENROUTER_API_KEY in .env and restart Streamlit to enable queries.")
+    st.stop()
+
 question = st.chat_input("Average cholesterol by sex", disabled="pending" in state)
 if question:
     try:
@@ -39,7 +45,7 @@ if question:
     except ValueError:
         st.warning("Request blocked or unsupported. Try a simple aggregate without identifiers.")
     except Exception:
-        st.error("Could not generate a plan. Check Ollama and the installed models.")
+        st.error("Could not generate a plan. Check OpenRouter access, model IDs and credits.")
 
 if "pending" in state:
     clean, proposal, hits = state.pending
