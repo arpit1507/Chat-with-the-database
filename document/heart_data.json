@@ -1,0 +1,16 @@
+{
+  "dataset_name": "heart_data",
+  "description": "Cardiovascular screening and heart disease risk",
+  "use_cases": [
+    "average cholesterol",
+    "resting blood pressure by sex"
+  ],
+  "table_name": "heart_data",
+  "columns": {
+    "Age": "years",
+    "Sex": "M or F",
+    "RestingBP": "resting blood pressure mmHg",
+    "Cholesterol": "serum cholesterol mg/dL",
+    "HeartDisease": "heart disease flag 0 or 1"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "dataset_name": "visits",
+  "description": "Hospital outpatient appointments",
+  "use_cases": [
+    "waiting time by department",
+    "visit costs"
+  ],
+  "table_name": "visits",
+  "columns": {
+    "Department": "clinic department",
+    "WaitMinutes": "waiting time in minutes",
+    "CostEUR": "visit cost in euros"
+  }
+}

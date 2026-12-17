@@ -1,0 +1,14 @@
+{
+  "dataset_name": "pharmacy",
+  "description": "Medication inventory",
+  "use_cases": [
+    "stock by category",
+    "unit price in euros"
+  ],
+  "table_name": "pharmacy",
+  "columns": {
+    "Category": "drug category",
+    "Stock": "units in stock",
+    "PriceEUR": "unit price in euros"
+  }
+}
