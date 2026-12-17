@@ -1,0 +1,15 @@
+{
+  "dataset_name": "diabetes_data",
+  "description": "Diabetes screening and metabolic health",
+  "use_cases": [
+    "glucose by outcome",
+    "body mass index"
+  ],
+  "table_name": "diabetes_data",
+  "columns": {
+    "Age": "years",
+    "Glucose": "blood glucose mg/dL",
+    "BMI": "body mass index",
+    "Outcome": "diabetes flag 0 or 1"
+  }
+}

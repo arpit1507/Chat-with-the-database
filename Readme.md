@@ -1,174 +1,42 @@
-# Chat with Your Database (RAG-Powered SQL Chatbot)
+# Chat with your database
 
-A **Retrieval-Augmented Generation (RAG)** powered chatbot that allows users to query databases using **natural language** and get accurate results via **automatically generated SQL queries**.
+Ask an aggregate question, inspect the retrieved tables and proposed SQL, then approve or reject it. Try **Average cholesterol by sex** or **Total stock by category**.
 
----
+## Run locally
 
-## 🚀 Features
+Use Python 3.11+ and an [OpenRouter API key](https://openrouter.ai/keys).
 
-* 💬 Natural language to SQL query generation
-* 🔎 RAG-based schema and context retrieval
-* 🧠 LLM-powered intelligent query understanding (Ollama – `gemma3`)
-* 🧹 SQL query cleaning and validation
-* 🗄️ MySQL database integration
-* 📊 Results displayed as DataFrames or raw output
-* ⚡ Streamlit-based interactive UI
-* 🔌 Modular and extensible architecture (supports any dataset/domain)
-
----
-
-## 🏗️ Architecture
-
-```
-User Input
-   ↓
-Retriever (RAG)
-   ↓
-Context (Schema / Metadata)
-   ↓
-LLM (SQL Generation)
-   ↓
-SQL Query Cleaning
-   ↓
-Database Execution
-   ↓
-Result Display (DataFrame / Raw Output)
-```
-
----
-
-## 🛠️ Tech Stack
-
-* **Frontend**: Streamlit
-* **LLM**: Ollama (`gemma3`)
-* **Orchestration**: LangChain
-* **Database**: MySQL
-* **ORM / Connectivity**: SQLAlchemy, PyMySQL
-* **RAG Layer**: Custom Retriever
-
----
-
-## 📂 Datasets
-
-* Uses publicly available datasets (e.g., Kaggle – medical datasets in this project)
-* Designed to support **any structured dataset**
-
-### Database Integration
-
-* Data is **ingested into a MySQL database**
-* Connected to the application using:
-
-  * SQLAlchemy
-  * PyMySQL
-
-### 📑 Metadata Requirement (Critical for RAG)
-
-Each dataset must include a **metadata file** that helps the retriever provide schema context to the LLM.
-
-#### Example Metadata Schema:
-
-```json
-{
-  "dataset_name": "heart_disease",
-  "description": "Dataset used to predict heart disease risk based on clinical features such as age, cholesterol, blood pressure, and ECG results.",
-  "use_cases": [
-    "predict heart disease",
-    "analyze cardiovascular risk",
-    "study impact of cholesterol and blood pressure"
-  ],
-  "table_name": "heart_data",
-  "columns": {
-    "Age": "Age of patient in years",
-    "Sex": "Gender (M/F)",
-    "ChestPainType": "Type of chest pain (TA, ATA, NAP, ASY)",
-    "RestingBP": "Resting blood pressure (mm Hg)",
-    "Cholesterol": "Serum cholesterol (mg/dl)",
-    "FastingBS": "Fasting blood sugar >120 mg/dl (1=true, 0=false)",
-    "RestingECG": "ECG result (Normal, ST, LVH)",
-    "MaxHR": "Maximum heart rate",
-    "ExerciseAngina": "Exercise-induced angina (Y/N)",
-    "Oldpeak": "ST depression",
-    "ST_Slope": "Slope of ST segment",
-    "HeartDisease": "Target variable (1=disease, 0=normal)"
-  },
-  "keywords": [
-    "heart",
-    "cardio",
-    "disease",
-    "cholesterol",
-    "blood pressure",
-    "ECG",
-    "angina",
-    "heart risk"
-  ]
-}
-```
-
----
-
-## ⚙️ Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/arpit1507/Chat-with-the-database.git
-cd Chat-with-the-database
-```
-
-### 2. Install Dependencies
-
-```bash
+```sh
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 3. Install Ollama (Optional but Recommended)
-
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-ollama run gemma3:270m
-```
-
----
-
-## ▶️ Running the App
-
-```bash
+cp -n .env.example .env
+# Edit .env locally to set OPENROUTER_API_KEY before starting
 streamlit run app.py
 ```
 
-Then open your browser at:
+Demo mode generates 250 synthetic rows per table in memory with seed 1507. Heart and diabetes screening, hospital visits and pharmacy inventory are independent examples. Values are random and have no clinical meaning. No database credentials or data downloads required. BM25 mode skips the embedding model. All interactive modes use OPENROUTER_MODEL (default openai/gpt-4.1-mini). Choose a model supporting JSON output. Dense and hybrid modes use OPENROUTER_EMBED_MODEL (default openai/text-embedding-3-small). Restart after configuration changes.
 
+## Retrieval and approval
+
+Each JSON file in document/ describes one table including its columns. Before approval, OpenRouter and its downstream providers receive schema metadata and screened questions. Results and database credentials stay local. API calls including evaluation can incur charges. The retriever combines cosine similarity from the embedding model with Okapi BM25 using weighted reciprocal rank fusion (60% dense, 40% lexical, c=60). A missing lexical match contributes zero. The top two tables go to the chat model. Scores are ranks converted to weights, not confidence estimates.
+
+The chat model returns a JSON plan. Python validates the table, fields and operation and constructs a bounded SELECT. This version deliberately limits the old free-form SQL workflow to one aggregate and an optional group. No joins, arbitrary SQL, filters or writes. Check the preview for misunderstood questions, especially dropped filters. Reject and rephrase if necessary. Approval is single use and changing the mode or source clears pending work.
+
+## Privacy and MySQL
+
+The pattern-based middleware blocks likely email addresses, long phone or ID numbers, IBAN-like strings and selected identifier labels before retrieval and chat history. Matching result strings are masked. Names, short identifiers, numeric fields and small groups can still disclose information. Use synthetic or de-identified data only. Review is by the current user, not an independent authorization service.
+
+For MySQL set DB_HOST, DB_NAME, DB_USER and DB_PASSWORD in the environment or an untracked .env file. Use a SELECT-only account restricted to reviewed views matching the catalog. Only expose safe grouping columns. The app starts a read-only transaction on approval. Switching to MySQL does not seed or alter the database. Review catalog identifiers as trusted source code. Update the demo generators and TEXT type list when changing schemas.
+
+## Evaluation
+
+```sh
+python -m unittest -v
+python evaluate.py
+python evaluate.py --mode all --live
 ```
-http://localhost:8501
-```
----
 
-## 📌 Use Cases
+The first command includes a Streamlit test with a simulated model. The second runs offline BM25. The third compares BM25, dense and hybrid search with live OpenRouter calls. Evaluation bypasses interactive review only on a disposable, query-only SQLite fixture. It never uses MySQL.
 
-* Healthcare data analysis
-* Business intelligence dashboards
-* Data exploration without SQL knowledge
-* Internal data tools for non-technical users
-
----
-
-## 🔮 Future Work
-
-* ✅ Add support for multiple databases (PostgreSQL, SQLite)
-* 📈 Query result visualization (charts & graphs)
-* 🧠 Fine-tuned LLM for better SQL accuracy
-* 🔐 Role-based access control for secure querying
-* 🗂️ Multi-table joins with improved reasoning
-* 🌐 Deploy as a web app (Docker + Cloud)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repo
-2. Create a new branch (`feature/your-feature`)
-3. Commit changes
-4. Open a Pull Request
-
+Eight hand-written questions each have a relevant table and reference SQL. Recall@2 measures the fraction retrieving the table in the first two positions. MRR averages reciprocal rank with misses scored zero. Executable rate counts validated plans that run. Execution accuracy requires the expected table and matching sorted result rows, including duplicates. A refusal scores zero. Elapsed time includes repeated retrieval in live mode and excludes indexing. These are smoke tests. Use a separate held-out set and multiple data seeds before making performance claims.
